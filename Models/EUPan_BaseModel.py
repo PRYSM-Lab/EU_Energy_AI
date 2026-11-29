@@ -420,8 +420,7 @@ def build_model(hl_max):
 
     #ICIS_Headwinds
     AI_CAP14 =AI_demand2.iloc[10:16, 8].values
-    AICAP14_df = AI_demand2.iloc[0:6, 4:9]
-    # Check: rows 0:6 are the IEA block of sheet 'DC'; the ICIS block is rows 10:16 (as in AI_CAP14 above).
+    AICAP14_df = AI_demand2.iloc[10:16, 4:9]
     AICAP14_map = {int(k): v for k, v in zip(AICAP14_df.iloc[:, 0], 0.75*AICAP14_df.iloc[:, 4])}
 
     #ICIS_Pessimistic - Deflation
@@ -847,7 +846,7 @@ def build_model(hl_max):
     # two emission constraints of EUPan_Model_with_DC.py (Slack <= 0.2*EmTarget).
     def CC_rule(model,t):
         return 0.001 *model.CC[t] ==0.001 * sum(
-            model.dfo[t]* ((model.em[t,c]*model.ct[t])+300*1000*model.Slack[t,c]) for c in model.c
+            model.dfo[t]* ((model.em[t,c]*model.ct[t])) for c in model.c
           )
     model.CCConstraint = Constraint(model.tt,rule=CC_rule)
 
@@ -966,7 +965,7 @@ def build_model(hl_max):
 #
 # Key assumptions:
 #   - Transmission losses are set to 0.05% per kilometer.
-#     (0.0005*Dist with Dist in km from sheet 'Trans', i.e. 5% per 100 km).
+#     (0.0005*Dist with Dist in km 
 #   - Under the baseline (without Data cenntre), the model.TotalDem[c, t, k, h] should be replaced with model.TDem[c, t, k, h]
 
     def elec_balance_rule(model, c, t, k, h):
