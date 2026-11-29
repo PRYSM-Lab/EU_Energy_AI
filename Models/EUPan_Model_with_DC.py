@@ -420,8 +420,7 @@ def build_model(hl_max):
 
     #ICIS_Headwinds
     AI_CAP14 =AI_demand2.iloc[10:16, 8].values
-    AICAP14_df = AI_demand2.iloc[0:6, 4:9]
-    # Check: rows 0:6 are the IEA block of sheet 'DC'; the ICIS block is rows 10:16 (as in AI_CAP14 above).
+    AICAP14_df = AI_demand2.iloc[10:16, 4:9]
     AICAP14_map = {int(k): v for k, v in zip(AICAP14_df.iloc[:, 0], 0.75*AICAP14_df.iloc[:, 4])}
 
     #ICIS_Pessimistic - Deflation
@@ -639,6 +638,8 @@ def build_model(hl_max):
     
     model.GF=Param(model.c, initialize=0,mutable=True, doc='Growth factor for data centre capacity between 2025 and 2030')
 
+    # GF_c: country-specific compound annual growth rate 2025-2030 (Supplementary Eq. 41, Supplementary Table 2a).
+    # The values below are the ICIS Base set; replace them with the rates of the selected scenario.
     GF_c = {
     'AL': 0.0000,
     'AT': 0.1378,
@@ -972,14 +973,14 @@ def build_model(hl_max):
     model.Cap2025CON = Constraint(model.c, rule=Cap2025_rule)
 
     # 🟢  The capacity of data centre by 2030 in each country is cacluated by Supplementary Eq. 41
-    # GF[c] = GF_c, the country-specific compound annual growth rate for 2025-2030 (Supplementary Note 3).
+    # GF[c] = GF_c, the country-specific compound annual growth rate for 2025-2030 (Supplementary Note 2).
     def Cap2030_exact_growth_rule(model, c):
         return model.CapAI[2,c] == (1+model.GF[c])**5 * model.IntCap[c]
 
     model.Cap2030GrowthCON = Constraint(model.c, rule=Cap2030_exact_growth_rule)
 
      # 🟢  The optimal capacity of data centre post- 2030 in each country is cacluated by Supplementary Eq. 42, the last sentence (Decommissioned capacity) is only actived in Pessimistic scenarios
-    # For the six Pessimistic scenarios, remove the # before -model.DCapNewAI[t,c].
+    # For the nine Pessimistic scenarios, remove the # before -model.DCapNewAI[t,c].
     def DC_Availablity_rule(model,t,c):
         if t in [3,4,5,6]:
             return model.CapAI[t,c]==(model.CapAI[t-1,c])+model.CapNewAI[t,c]#-model.DCapNewAI[t,c]
@@ -987,7 +988,8 @@ def build_model(hl_max):
        
     model.DCAVailCON=Constraint(model.tt,model.c,rule=DC_Availablity_rule)
     
-    # 🟢  In some cases, if we want to avoid allocating any capacity to a specific country, the following constraint can be applied.
+    # 🟢  National cap, Supplementary Eq. 44a: no country hosts more than 20% of the European AI DC capacity.
+    # Use the same TotCapX as in Supplementary Eq. 43.
     def DC_Capacity3(model,t,c):
         if t in [3,4,5,6]:
             return model.CapAI[t,c] <= 0.2*1000*model.TotCap[t]
@@ -998,7 +1000,7 @@ def build_model(hl_max):
    # 🟢 Data-Centre Capacity Post-2030
 # ============================================================
 # The capacity of data centres beyond 2030 in each country
-# is limited by an **upper bound**, as specified in Supplementary Eq. 43.
+# sum to the European total of the scenario, as specified in Supplementary Eq. 43.
 #
 # Details:
 #   - The right-hand side (RHS) of Supplementary Eq. 43 is denoted as TotalCapX.
@@ -1007,20 +1009,12 @@ def build_model(hl_max):
 #   - TotCap..TotCap6: IEA; TotCap11..TotCap17: ICIS; TotCap21..TotCap27: McKinsey, each in the order
 #     Base, Lift-Off, High-Eff, Headwinds, Pess-Def, Pess-Med, Pess-End.
 #   - TotCap is in GW and already includes the 0.75 AI share; 1000 converts it to MW.
-#   - Supplementary Eq. 43 is an equality. Here it is written as
-#     1000*TotCap <= sum(CapAI) <= 1.2*1000*TotCap; extra DC capacity only adds demand and cost, so the
-#     lower bound is binding (check sum(CapAI) against 1000*TotCap in the output).
+#   - Supplementary Eq. 43 is an equality: sum(CapAI) == 1000*TotCapX.
 #
-    def DC_Capacity(model,t):
-        if t in [3,4,5,6]:
-            return sum(model.CapAI[t,c] for c in model.c)<=1.2*1000*model.TotCap[t]
-        return Constraint.Skip
-    model.DCCapCON=Constraint(model.tt,rule=DC_Capacity)
- 
-    # 🟢  The capacity of data centre post- 2030 in each country is restricted by lower value as by Supplementary Eq. 43
+    # 🟢  The total capacity of data centres post-2030 equals the scenario total, Supplementary Eq. 43
     def DC_Capacity1(model,t):
         if t in [3,4,5,6]:
-            return sum(model.CapAI[t,c] for c in model.c)>=1000*model.TotCap[t]
+            return sum(model.CapAI[t,c] for c in model.c)==1000*model.TotCap[t]
         return Constraint.Skip
         
     model.DCCapCON1=Constraint(model.tt,rule=DC_Capacity1)
@@ -1065,7 +1059,7 @@ def build_model(hl_max):
 #
 # Key assumptions:
 #   - Transmission losses are set to 0.05% per kilometer.
-#     (0.0005*Dist with Dist in km from sheet 'Trans', i.e. 5% per 100 km).
+#     (0.0005*Dist with Dist in km.
 #   - Under the baseline (without Data cenntre), the model.TotalDem[c, t, k, h] should be replaced with model.TDem[c, t, k, h]
 
     def elec_balance_rule(model, c, t, k, h):
@@ -1287,7 +1281,8 @@ def build_model(hl_max):
     model.ElecEmissionsCon = Constraint(model.tt,model.c, rule=ElecEmissions_rule)
 
     # Emission pollution is limitted by the upper bound by Supplementary Eq. 36
-    # EmTarget is in ktCO2 (1000 converts it to tCO2). Overshoot rule: Slack (ktCO2) <= 0.2*EmTarget,
+    # EmTarget is in ktCO2 (1000 converts it to tCO2). Overshoot rule: Slack (ktCO2) <= 0.2*EmTarget
+    # (change 0.2 to 0.3 in Additional_target_rule for the three Lift-Off scenarios),
     # penalised at 300 EUR/tCO2 in Supplementary Eq. 6. EmTarget = 0 in 2050, so no overshoot is
     # possible in 2050. 
     def Em_target_rule(model,t,c):
