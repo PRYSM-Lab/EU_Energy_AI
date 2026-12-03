@@ -1010,7 +1010,7 @@ def build_model(hl_max):
     # phi_s = 1.2 in the Without DC case (Supplementary Eq. 18a).
     def Target_CapMax_rule(model,j,c,t):
         if t in [2,3,4,5,6] and j in ['Nuclear', 'WindOn', 'WindOff', 'Battery', 'Solar']:
-            return model.CAP[j,c,t]<=1.2*model.TargetMax[j,c,t]
+            return model.CAP[j,c,t]<=1.1*model.TargetMax[j,c,t]
         return Constraint.Skip
                
     model.TargetMaxCON= Constraint(model.j, model.c,model.tt, rule=Target_CapMax_rule)
