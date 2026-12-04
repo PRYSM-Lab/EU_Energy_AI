@@ -1028,13 +1028,12 @@ def build_model(hl_max):
 #     Base, Lift-Off, High-Eff, Headwinds, Pess-Def, Pess-Med, Pess-End.
 #   - TotCap is in GW and already includes the 0.75 AI share; 1000 converts it to MW.
 #   - Supplementary Eq. 43 is an equality: sum(CapAI) == 1000*TotCapX.
-#   - This file uses TotCap22 (McKinsey Lift-Off); Fig. 9 of the main text is for ICIS Base
-#     (TotCap11). For a Lift-Off scenario, use 1.3 in Supplementary Eq. 18a and 0.3 in the overshoot limit.
+#   - This file uses TotCap11 (ICIS Base); For a Lift-Off scenario, use 1.3 in Supplementary Eq. 18a and 0.3 in the overshoot limit.
 #
     # 🟢  The total capacity of data centres post-2030 equals the scenario total, Supplementary Eq. 43
     def DC_Capacity1(model,t):
         if t in [3,4,5,6]:
-            return sum(model.CapAI[t,c] for c in model.c)==1000*model.TotCap22[t]
+            return sum(model.CapAI[t,c] for c in model.c)==1000*model.TotCap11[t]
         return Constraint.Skip
         
     model.DCCapCON1=Constraint(model.tt,rule=DC_Capacity1)
@@ -1043,7 +1042,7 @@ def build_model(hl_max):
     # Use the same TotCapX as in Supplementary Eq. 43.
     def DC_Capacity3(model,t,c):
         if t in [3,4,5,6]:
-            return model.CapAI[t,c] <= 0.2*1000*model.TotCap22[t]
+            return model.CapAI[t,c] <= 0.2*1000*model.TotCap11[t]
         return Constraint.Skip
         
     model.DCCapCON3=Constraint(model.tt,model.c,rule=DC_Capacity3)
