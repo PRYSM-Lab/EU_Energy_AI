@@ -409,7 +409,7 @@ def build_model(hl_max):
 
     #ICIS_Headwinds
     AI_CAP14 =AI_demand2.iloc[10:16, 8].values
-    AICAP14_df = AI_demand2.iloc[0:6, 4:9]
+    AICAP14_df = AI_demand2.iloc[10:6, 4:9]
     AICAP14_map = {int(k): v for k, v in zip(AICAP14_df.iloc[:, 0], 0.75*AICAP14_df.iloc[:, 4])}
 
     #ICIS_Pessimistic - Deflation
@@ -884,12 +884,6 @@ def build_model(hl_max):
     model.DCAVailCON=Constraint(model.tt,model.c,rule=DC_Availablity_rule)
 
 
-    def DC_Capacity(model,t):
-        if t in [3,4,5,6]:
-            return sum(model.CapAI[t,c] for c in model.c)<=1.2*1000*model.TotCap22[t]
-        return Constraint.Skip
-    #model.DCCapCON=Constraint(model.tt,rule=DC_Capacity)
-
 
     def DC_Capacity1(model,t):
         if t in [3,4,5,6]:
@@ -968,18 +962,10 @@ def build_model(hl_max):
 
     def Target_CapMax_rule(model,j,c,t):
         if t in [2,3,4,5,6] and j in ['Nuclear', 'WindOn', 'WindOff', 'Battery', 'Solar']:
-            return model.CAP[j,c,t]<=1.25*model.TargetMax[j,c,t]
+            return model.CAP[j,c,t]<=1.3*model.TargetMax[j,c,t]
         return Constraint.Skip
                
     model.TargetMaxCON= Constraint(model.j, model.c,model.tt, rule=Target_CapMax_rule)
-
-
-    def Target_CapMin_rule(model,j,c,t):
-        if t in [2,3,4,5,6] and j in [ 'WindOn', 'WindOff', 'Solar']:
-            return model.CAP[j,c,t]>=model.TargetMin[j,c,t]
-        return Constraint.Skip
-               
-    #model.TargetMinCON= Constraint(model.j, model.c,model.t, rule=Target_CapMin_rule)
 
             
            
@@ -1007,20 +993,6 @@ def build_model(hl_max):
 
     model.Build2Con = Constraint(model.j, model.c, model.t, rule=Build2_rule)
    
-    
-
-    '''
-    def Build2_rule(model, j, c, t):
-        if t in [2, 3, 4, 5, 6]:
-            if j not in ['WindOff', 'WindOff', 'Battery', 'Solar']:
-                return model.CAPnew[j, c, t] <= 1050 * model.BR[j, c, t]
-            else:
-                return Constraint.Skip
-        else:
-            return model.CAPnew[j, c, 1]==0
-
-    model.Build2Con = Constraint(model.j, model.c, model.t, rule=Build2_rule)
-    '''
 
     def LandAvailability_rule(model,jre,c,t):
         if jre in ['Solar', 'WindOn', 'WindOff']:
