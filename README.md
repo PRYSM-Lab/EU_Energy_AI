@@ -107,7 +107,7 @@ Scenario selection:
 
 - From 2035, the European total equals the selected scenario (Supplementary Eq. 43, `DC_Capacity1`), its allocation across countries is optimised, and no country may host more than 20% of the European total (Supplementary Eq. 44a, `DC_Capacity3`). Both constraints should use the same `TotCapX`.
 
-The installed capacity of nuclear, onshore and offshore wind, solar and batteries is limited to **120% of the TYNDP Global Ambition build-out level** in 18 of the 21 scenarios, as in the baseline model. Because the **planned expansion in Europe may not be sufficient to accommodate the highest data centre demand growth**, this limit is set to **130%** in the three **Lift-Off** scenarios (IEA, ICIS and McKinsey). In the code, `1.2` should be changed to `1.3` in the `TargetMax` constraint for these scenarios.
+The installed capacity of nuclear, onshore and offshore wind, solar and batteries is limited to 110% of the TYNDP Global Ambition build-out level in the baseline model (100% and 105% are infeasible) and to 120% in 18 of the 21 scenarios.. Because the **planned expansion in Europe may not be sufficient to accommodate the highest data centre demand growth**, this limit is set to **130%** in the three **Lift-Off** scenarios (IEA, ICIS and McKinsey). In the code, `1.2` should be changed to `1.3` in the `TargetMax` constraint for these scenarios.
 
 In the data centre scenarios, annual emissions in 2030–2045 may exceed the emission target by up to **20%** (`Slack <= 0.2*EmTarget`). In the three **Lift-Off** scenarios, this limit is **30%**: `0.2` should be changed to `0.3` in `Additional_target_rule`. The overshoot is penalised at **300 €/tCO2** in addition to the carbon price, and no overshoot is allowed in 2050 (net zero).
 
